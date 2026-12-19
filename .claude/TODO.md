@@ -6,9 +6,54 @@ Detailed implementation history for completed tasks lives in `IMPLEMENTATION_NOT
 stays focused on current/active work plus the compact status list below, per `CLAUDE.md`'s own "Discovery
 before editing" step 4.
 
-## Active tasks
+## Current status — Phase 4: live site, post-launch maintenance (updated 2026-12-19)
 
-- **Task 66 (branch `SEO-opt`): SEO optimization — implemented, headless-verified, not yet confirmed live.**
+The site has been live on Cloudflare Workers since 2026-10-30 (see `CLAUDE.md` Phase 4). Work now comes as
+direct requests from the site owner, shipped one PR at a time; the owner merges and deploys.
+
+### Open items
+
+- **Contact-form notifications don't reach info@** (reported 2026-11-25, unresolved). Verified so far: the
+  live endpoint works up to sending (it rejects invalid captcha tokens, so the real Turnstile secret is
+  set), and Resend's DNS for `updates.rigonivittorino.com` is correct. Most likely cause: SpeedWiFi's
+  MailWatch/MailScanner gateway (`antispam.speedwifi.it`, the MX) accepts the message, so Resend shows
+  "delivered", then quarantines it. The owner has checked the Resend dashboard; the status seen there is
+  still to be reported. Next steps depend on it: `delivered` → SpeedWiFi quarantine release + allowlist
+  `updates.rigonivittorino.com`; `bounced`/`suppressed` → Resend suppressions; nothing to info@ → wrong
+  `CONTACT_RECIPIENT_EMAIL` secret.
+- **PR #19** (record each email's outcome in D1 + Worker logs; correct the mail-hosting notes): approved,
+  awaiting merge. Deploy order: `npx wrangler d1 migrations apply DB --remote` before `npm run deploy`.
+- Offered, not done: every page's HTML source still contains ~30 internal developer comments (several
+  mention "the live site"); removable without visual change if the owner wants.
+- Owner's own matter: the 24-month automatic deletion covers the website database only, not copies of
+  notification emails kept in the info@ mailbox.
+
+### Post-launch work (all merged to `main` and live)
+
+Launch, 2026-10-30, before PR numbering: DNS moved from SpeedWiFi to Cloudflare (mail records left
+unchanged, mail stays at SpeedWiFi); site attached via Workers Custom Domains; Turnstile fixed; Resend set
+up on the `updates.rigonivittorino.com` subdomain for the contact form.
+
+- #3 Declare `CONTACT_FROM_EMAIL` and both Custom Domains in `wrangler.toml` (stops deploys undoing dashboard config).
+- #4 Fix Cantina blank space (dead old-site image URL); restore "Shop Online" menu link.
+- #5 Mobile polish for the SRD01 funding-disclosure page and footer banner.
+- #6 Second funding-disclosure page (Misura SRD02/B) + its footer banner; text verbatim from the owner's document.
+- #7 SRD02 banner sizing/centering, page spacing, sentence-case field values.
+- #8 / #9 News article "Il nuovo sito di Rigoni Vittorino è online"; News article detail pages; grey listing cards.
+- #10 News article title alignment; footer logo padding.
+- #11 Instagram link → `instagram.com/rigonivittorinocantina/` (footer + structured data).
+- #12–#14 Affinati collection bottle sizing attempts (superseded by #15) and SRD01 footer banner mobile stretch fix.
+- #15 Cantina top image (layout identical to Azienda); renamed the logo and collection bottles (`-v2`) so
+  returning visitors stop seeing cached old-WordPress versions — this fixed the "flag under the logo" and
+  the uneven Affinati bottle.
+- #16 Production always builds with the real Turnstile site key.
+- #17 Cantina top image: higher-resolution source, rotated 90°.
+- #18 Privacy policy publish-ready (draft notes removed, layout, visible title); EN/DE privacy → Italian
+  policy (301); contact messages auto-deleted after 24 months by a daily cron.
+
+## Earlier phases (complete, kept as history)
+
+- **Task 66 (Phase 3): SEO optimization — merged to `main` and live.**
   Hard constraint (`CLAUDE.md` Phase 3): no visual/appearance changes — verified throughout via before/after
   overflow sweeps and a visible-JSON-LD-text leak check, not just assumed safe. Discovery pass first
   (confirmed the actual gaps directly, not from memory: 0 of ~120 pages had a meta description; zero
@@ -100,7 +145,7 @@ before editing" step 4.
   **Headless-verified — not yet confirmed live.**
 
 All of Tasks 21-60 below, plus Tasks 61-65 above, are now committed to `main` (`cdd8369`) and treated as
-**Phase 2, complete** (see `CLAUDE.md`) — frozen baseline for Phase 3 (Task 66) unless a task explicitly
+**Phase 2, complete** (see `CLAUDE.md`) — frozen baseline for all later work unless a request explicitly
 reopens one.
 
 - Task 21: "Un vino che esalta i sensi" closing section (homepage, last content block before the footer) —
@@ -1375,9 +1420,9 @@ reopens one.
 
 The rebuilt Italian website is approved work. Do not reopen, refactor, redesign, or modify completed work unless the active task strictly requires it.
 
-As of this task, the project has entered **Phase 2: the improvement phase** — see `CLAUDE.md` for the
-updated rules governing intentional, approved divergence from the original live site. The frozen-work list
-below still applies unchanged; Phase 2 tasks build on top of it.
+The project is now in **Phase 4: live site, post-launch maintenance** (see `CLAUDE.md` and "Current
+status" at the top of this file). The frozen-work list below still applies, except where a post-launch
+PR explicitly changed it (noted inline).
 
 Completed or inactive work:
 
@@ -1466,10 +1511,8 @@ Completed or inactive work:
   consequence. Homepage, all 3 languages, all screen sizes. Do not modify unless explicitly reactivated. Not
   yet committed.
 
-**⚠ `public/wp-content/uploads/2020/12/Cabernet-sauvignon-rigoni.png` (used by Task 20) is untracked in
-git** — a pre-existing gap (51/52 other files in that directory are tracked; this one was never `git add`ed)
-that predates this project's work but is now load-bearing. Must be staged alongside other changes next time
-this work is committed, or the image will be missing on a fresh clone/deploy.
+**Resolved:** the Affinati collection image that used to be untracked in git
+(`Cabernet-sauvignon-rigoni.png`) is now committed as `Cabernet-sauvignon-rigoni-v2.png` (PR #15).
 
 **Known open issue (found during Task 12 verification, pre-existing, not caused by Task 12, not yet
 fixed):** root `/` country-based routing (Task 9) always redirects to `/en/` in this sandbox's local
@@ -1479,19 +1522,22 @@ authorized touching root-routing code. See `IMPLEMENTATION_NOTES.md` Task 12 for
 
 Preserved constraints from completed work:
 
-- The live Italian website at `rigonivittorino.com/it` remains the source of truth for visible layout, typography, images, spacing, animation, navigation, footer, content, and responsive behavior.
+- Since launch, `rigonivittorino.com` *is* this project, so the current `main` is the baseline for layout and
+  behavior. The old WordPress site (repo's first commit, `98cc5c4`) is only a factual reference.
 - Preserve the approved rebuilt Italian site except where the active task requires a narrow change.
 - English (`/en/`) and German (`/de/`) websites, the shared `/news/` page, and root `/` country
   routing are implemented (Task 9, frozen). Do not modify unless explicitly reactivated. Do not
   translate/correct/improve their content, or reopen the frozen Italian pages beyond Task 9's narrow
   language-switcher/shared-News wiring, without explicit reauthorization.
 - Do not modify `rigonivittorinoshop.it`, ecommerce systems, cart, checkout, account, products, payments, or external shop behavior.
-- This site no longer has any links or buttons pointing to `rigonivittorinoshop.it` (Task 11, frozen) — do
-  not re-add them, and do not "fix" the resulting empty space in the product-page icon row's columns 4-6,
-  which is a deliberate, user-confirmed outcome, not a bug. Both changes require explicit reauthorization.
+- Shop links (Task 11): the "Shop Online" header/mobile-menu link was restored at the owner's request
+  (PR #4). The footer shop icon and product-page buy buttons stay removed, and the resulting empty space in
+  the product-page icon row's columns 4-6 is deliberate, not a bug. Changing either needs explicit request.
 - Do not modify Task 2 contact-backend code (`src/pages/api/contact.ts`, `src/lib/rate-limit.ts`,
   `src/lib/email.ts`, `src/lib/turnstile.ts`, the D1 migration); Task 7's narrow authorization to touch
-  `src/lib/contact-validation.ts` is complete and frozen along with it.
+  `src/lib/contact-validation.ts` is complete and frozen along with it. Post-launch, the owner explicitly
+  authorized two backend changes: the 24-month retention cron (PR #18, `src/worker.ts`,
+  `src/lib/retention.ts`) and recording each email's outcome (PR #19, migration `0002`).
 - `/it/privacy-policy/` and Cloudflare Web Analytics are implemented (Task 6, frozen); do not modify unless
   explicitly reactivated.
 - `/it/dati-societari/` (Task 5) is completed/frozen; do not modify it except to reuse its already-finalized company-identity text for reference.

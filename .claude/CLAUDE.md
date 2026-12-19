@@ -19,31 +19,40 @@ Task-specific instructions belong in `TODO.md`. Before starting work, read this 
   pages, footer, header/nav, loading screen, and a large mobile-experience pass. Phase 1's frozen-work list
   in `TODO.md` still applies (see "Frozen work" below); Phase 2's own completed work is now frozen the same
   way — see "Frozen work" below.
-- **Phase 3 (current, branch `SEO-opt`):** SEO optimization, with one hard constraint that overrides the
-  normal Phase 2 "propose a design, get approval" workflow: **no visual/appearance changes of any kind.**
-  Nothing a visitor sees on the rendered page — layout, spacing, color, typography, imagery, animation,
-  visible copy/wording — may change as part of this phase. This is achievable because real SEO work is
-  almost entirely non-visual:
-  - **In scope, and does not require design approval** (still follows the normal scope/regression/testing
-    rules elsewhere in this file): meta descriptions, canonical URLs, `hreflang` alternate-language tags,
-    `sitemap.xml`, `robots.txt`, structured data / JSON-LD (Organization, Product, BreadcrumbList, etc.),
-    Open Graph/Twitter Card tags, image `alt` text (renders nothing visually — read by screen readers and
-    crawlers only), semantic HTML corrections that don't change any element's applied CSS (e.g. fixing a
-    heading level while keeping its existing visual class/styling), and non-visual performance work (resource
-    hints like `preload`/`preconnect`, `robots`/indexing directives) — but not the same class of change this
-    project already did once for a genuinely different reason (Task: hero video compression), since that
-    touches a real user-facing asset and isn't itself an SEO deliverable.
-  - **Out of scope for this phase, even if it would plausibly help SEO too:** anything that changes how a
-    page looks or reads — restructuring visible content, rewording visible copy, adding/removing/resizing
-    visible elements, changing which heading level is used for something if that would change its rendered
-    size/weight, or "while I'm in here" content rewrites. If a genuine SEO fix seems to require a visual
-    change to work correctly, stop and ask rather than choosing the visual change unasked — do not silently
-    treat "it's for SEO" as pre-approval for a design change the way Phase 2's normal workflow would otherwise
-    require anyway.
-  - Content-accuracy rules from "Source of truth"/"Scope boundaries" below still apply in full — e.g. a meta
-    description must describe the page's real, current content; structured data must state real, accurate
-    facts (prices, addresses, org names) sourced from this project's own already-established data
-    (`src/data/*.json`, existing page content), not invented.
+- **Phase 3 (Task 66, complete):** SEO optimization (sitemap, robots.txt, hreflang, meta descriptions,
+  structured data, alt text) under a strict no-visual-change constraint. Merged to `main` and live. Its
+  no-visual-change constraint ended with the phase. Its content-accuracy rule stays permanent: meta
+  descriptions and structured data must state real facts from this project's own data, never invented ones.
+- **Phase 4 (current, since 2026-10-30): the site is live; post-launch maintenance.** `rigonivittorino.com`
+  is served by this project on Cloudflare Workers (DNS on Cloudflare; Custom Domains for the apex and `www`).
+  Email for `@rigonivittorino.com` was not moved: MX is `antispam.speedwifi.it` (SpeedWiFi hosting, behind a
+  MailWatch/MailScanner antispam gateway, not Google Workspace), and the root domain's DMARC is strict
+  (`p=reject; sp=reject; adkim=s; aspf=s`). Work arrives as direct requests from the site owner rather than
+  numbered tasks; `TODO.md`'s "Post-launch work" section logs them by PR number.
+  - **How changes ship:** one branch per change, cut from the latest `origin/main`, then a PR. The site
+    owner merges and deploys (`gh pr merge N --squash`, `git checkout main && git pull`, `npm run deploy`);
+    merging and deploying are blocked in the agent's sandbox, so always hand over those exact commands. The
+    owner often merges quickly: before adding commits to an existing PR, check it is still open, and if
+    it's merged, branch fresh from `main` instead.
+  - **Database migrations** (`migrations/`) must be applied to production before deploying code that uses
+    them: `npx wrangler d1 migrations apply DB --remote`.
+  - **Working style the owner asked for:** follow the established conventions without asking for approval
+    on every step; come back only when a request seems strange, unreasonably complex, or has a real choice
+    the owner must make (use `AskUserQuestion`). Touch only what the request needs. Check project history
+    before implementing. For visual changes, verify with real headless-browser screenshots and
+    measurements before reporting, not with numbers alone.
+  - **Rules learned since launch:**
+    - Never change an image's content while keeping its filename. The old WordPress site served images at
+      the same `/wp-content/uploads/...` URLs with long browser-cache lifetimes, so returning visitors keep
+      seeing the old file. A changed image always gets a new filename (`-v2`, `-v3`, …).
+    - When the owner reports something you can't reproduce, suspect their cached copy of the old site before
+      contradicting them; compare against the repo's first commit (`98cc5c4`) to see the old asset.
+    - The privacy policy must describe what the site really does. Retention ("24 months") is enforced by a
+      daily cron in `src/worker.ts`; change `RETENTION_MONTHS` and the policy sentence together.
+    - `wrangler.toml` declares the Custom Domains, `[vars]`, cron and logs explicitly, so a deploy can't
+      silently undo dashboard settings. Edits to it need the owner's explicit approval.
+    - Production builds always use the real Turnstile site key (`src/lib/turnstile-site-key.ts`); `.env`
+      only affects `npm run dev`.
 
 ## Current project state
 
@@ -140,19 +149,18 @@ layout, styling, animation, scroll/interaction behavior — not to backend or co
 
 ## Frozen work
 
-Phase 1's and Phase 2's completed tasks (see `TODO.md`) remain the frozen baseline in Phase 3 too — Phase
-3's own "no visual/appearance changes" rule above makes this closer to automatic than in prior phases (an
-SEO task shouldn't be touching visible layout/styling at all), but the scope rules below still apply to any
-non-visual behavior of frozen features (e.g. don't restructure a frozen page's HTML beyond what's needed for
-the active SEO task, even though that wouldn't visibly change anything):
+All completed work (Phases 1-3 in `TODO.md`, plus the post-launch PRs logged there) is the frozen baseline.
+In Phase 4 the site owner's direct request is the "active task": it authorizes its own named scope only.
 
 - Do not reopen, restyle, or functionally change frozen work unless the active task explicitly names it.
 - Reopening one frozen area for restyling does not imply permission to touch any other frozen area.
 - Functional/backend behavior of frozen features (contact form backend, D1 storage, captcha, rate
   limiting) must not change unless a task explicitly targets it — even if the task is restyling that page's
   visible appearance.
-- The absence of shop links (Task 11) and social-share counts/links (Task 12) remains in force; do not
-  re-add either unless a future task explicitly reverses that decision.
+- Shop links: the "Shop Online" header/mobile-menu link to `rigonivittorinoshop.it` was restored at the
+  owner's request (PR #4, reversing part of Task 11). The footer shop icon and product-page buy buttons stay
+  removed unless the owner asks otherwise.
+- The absence of social-share counts/links (Task 12) remains in force unless explicitly reversed.
 
 ## Scope boundaries
 
